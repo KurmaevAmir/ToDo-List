@@ -1,0 +1,8 @@
+bot:
+  build: ./tg_bot
+  env_vile: .env
+  depends_on:
+    - web
+    - redis
+  networks:
+    - todo_net

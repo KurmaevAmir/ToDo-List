@@ -1,0 +1,94 @@
+
+volumes:
+  pg_data:
+  static:
+  redis_data:
+
+services:
+  db:
+    image: postgres:15
+    restart: always
+    env_file: .env
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - todo_net
+  
+  redis:
+    image: redis:7
+    restart: always
+    volumes:
+      - redis_data:/data
+    networks:
+      - todo_net
+
+  web:
+    build:
+      context: .
+      dockerfile: backend/djangoAPI/Dockerfile.backend
+    container_name: todo_web
+    command: >
+      sh -c "python manage.py migrate &&
+      gunicorn djangoAPI.wsgi:application --bind 0.0.0.0:8000"
+    volumes:
+      - ./backend/djangoAPI:/app
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    networks:
+      - todo_net
+  
+  celery:
+    build:
+      context: .
+      dockerfile: backend/djangoAPI/Dockerfile.backend
+    container_name: todo_celery
+    command: celery -A djangoAPI worker -l info
+    volumes:
+      - ./backend/djangoAPI:/app
+    env_file:
+      - .env
+    depends_on:
+      - web
+      - redis
+      - db
+    networks:
+      - todo_net
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: backend/djangoAPI/Dockerfile.backend
+    container_name: todo_celery_beat
+    command: celery -A djangoAPI beat -l info
+    volumes:
+      - ./backend/djangoAPI:/app
+    env_file:
+      - .env
+    depends_on:
+      - web
+      - redis
+      - db
+    networks:
+      - todo_net
+
+  bot:
+    build: ./tg_bot
+    container_name: todo_bot
+    env_file:
+      - ./tg_bot/.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      - web
+      - redis
+    networks:
+      - todo_net
+
+networks:
+  todo_net:
+    driver: bridge

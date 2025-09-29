@@ -1,0 +1,7 @@
+aiogram==3.22.0
+aiogram-dialog==2.4.0
+aiohttp
+python-dotenv
+python-decouple==3.8
+requests
+redis
